@@ -11,13 +11,12 @@ jobs:
     - uses: actions/checkout@v4
 
     - name: Setup Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v5
       with:
-        node-version: 20
+        node-version: 22
 
-    # ===== تغيير Java من 17 إلى 21 (هذا هو الإصلاح السحري) =====
     - name: Setup Java
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v5
       with:
         distribution: 'temurin'
         java-version: '21'
@@ -41,19 +40,29 @@ jobs:
       run: |
         mkdir -p android/app/src/main/assets
 
-    - name: استبدال ملف الأذونات بالملف الجاهز
+    # ===== الطريقة الصحيحة 100% لإضافة الأذونات =====
+    - name: إضافة الأذونات إلى AndroidManifest.xml
       run: |
-        cp -f manifest.xml android/app/src/main/AndroidManifest.xml
-
-    # ===== إصلاح مشكلة package في AndroidManifest.xml =====
-    - name: إزالة package وإضافة namespace
-      run: |
-        # نحذف سطر package من المانيفست
-        sed -i '/package="com.cryptofaucet.community"/d' android/app/src/main/AndroidManifest.xml
-        # نضيف namespace في build.gradle إذا مش موجود
-        if ! grep -q 'namespace' android/app/build.gradle; then
-          sed -i '/android {/a \    namespace "com.cryptofaucet.community"' android/app/build.gradle
-        fi
+        # نضيف الأذونات قبل علامة </manifest> مباشرة
+        sed -i '/<uses-permission/d' android/app/src/main/AndroidManifest.xml
+        sed -i '/<uses-feature/d' android/app/src/main/AndroidManifest.xml
+        sed -i '/<\/manifest>/i \
+        <uses-permission android:name="android.permission.INTERNET" />\
+        <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\
+        <uses-permission android:name="android.permission.WAKE_LOCK" />\
+        <uses-permission android:name="android.permission.VIBRATE" />\
+        <uses-permission android:name="android.permission.CAMERA" />\
+        <uses-permission android:name="android.permission.RECORD_AUDIO" />\
+        <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\
+        <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />\
+        <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />\
+        <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\
+        <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\
+        <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />\
+        <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />\
+        <uses-feature android:name="android.hardware.camera" android:required="false" />\
+        <uses-feature android:name="android.hardware.microphone" android:required="false" />\
+        ' android/app/src/main/AndroidManifest.xml
 
     - name: Sync Capacitor
       run: npx cap sync android
