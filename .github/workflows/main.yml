@@ -1,0 +1,56 @@
+name: Build App
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 20
+
+    - name: Setup Java
+      uses: actions/setup-java@v4
+      with:
+        distribution: 'temurin'
+        java-version: '17'
+
+    - name: Install Capacitor
+      run: |
+        npm install -g @capacitor/cli
+        npm install @capacitor/core @capacitor/android
+
+    - name: Create website file (www/index.html)
+      run: |
+        mkdir -p www
+        echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>CryptoFaucet</title></head><body><script>window.location.href="https://cryptofaucet.site/community/community.php";</script></body></html>' > www/index.html
+
+    - name: Init Android Project
+      run: |
+        npx cap init CryptoFaucet com.cryptofaucet.community --web-dir=www
+        npx cap add android
+
+    - name: استبدال ملف الأذونات بالملف الجاهز (اللي فيه كل الصلاحيات)
+      run: |
+        cp -f manifest.xml android/app/src/main/AndroidManifest.xml
+
+    - name: Sync Capacitor
+      run: npx cap sync android
+
+    - name: Build APK
+      run: |
+        cd android
+        chmod +x gradlew
+        ./gradlew assembleDebug
+
+    - name: Upload APK File
+      uses: actions/upload-artifact@v4
+      with:
+        name: CryptoFaucet-APK
+        path: android/app/build/outputs/apk/debug/app-debug.apk
