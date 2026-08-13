@@ -15,11 +15,12 @@ jobs:
       with:
         node-version: 20
 
+    # ===== تغيير Java من 17 إلى 21 (هذا هو الإصلاح السحري) =====
     - name: Setup Java
       uses: actions/setup-java@v4
       with:
         distribution: 'temurin'
-        java-version: '17'
+        java-version: '21'
 
     - name: Install Capacitor
       run: |
@@ -36,9 +37,23 @@ jobs:
         npx cap init CryptoFaucet com.cryptofaucet.community --web-dir=www
         npx cap add android
 
-    - name: استبدال ملف الأذونات بالملف الجاهز (اللي فيه كل الصلاحيات)
+    - name: إنشاء مجلد assets
+      run: |
+        mkdir -p android/app/src/main/assets
+
+    - name: استبدال ملف الأذونات بالملف الجاهز
       run: |
         cp -f manifest.xml android/app/src/main/AndroidManifest.xml
+
+    # ===== إصلاح مشكلة package في AndroidManifest.xml =====
+    - name: إزالة package وإضافة namespace
+      run: |
+        # نحذف سطر package من المانيفست
+        sed -i '/package="com.cryptofaucet.community"/d' android/app/src/main/AndroidManifest.xml
+        # نضيف namespace في build.gradle إذا مش موجود
+        if ! grep -q 'namespace' android/app/build.gradle; then
+          sed -i '/android {/a \    namespace "com.cryptofaucet.community"' android/app/build.gradle
+        fi
 
     - name: Sync Capacitor
       run: npx cap sync android
